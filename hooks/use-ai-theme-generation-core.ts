@@ -5,7 +5,7 @@ import { ApiError } from "@/types/errors";
 import { ThemeStyles } from "@/types/theme";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePostHog } from "posthog-js/react";
-import { SUBSCRIPTION_STATUS_QUERY_KEY } from "./use-subscription";
+
 
 type AIThemeGenerationResult =
   | { success: true; data: { text: string; theme: ThemeStyles } }
@@ -69,7 +69,7 @@ export function useAIThemeGenerationCore() {
 
       return { success: false, error: error as Error, message };
     } finally {
-      queryClient.invalidateQueries({ queryKey: [SUBSCRIPTION_STATUS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
     }
   };
 

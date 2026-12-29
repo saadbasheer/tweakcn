@@ -1,93 +1,146 @@
-<div align="center">
-  <h1>tweakcn.com</h1>
-</div>
+# AI UI Studio
 
-<div align="center">
-  <a href="https://vercel.com/oss">
-    <img alt="Vercel OSS Program" src="https://vercel.com/oss/program-badge.svg" />
-  </a>
-  <br />
-  <br />
-  <a href="https://discord.gg/Phs4u2NM3n" target="_blank">
-    <img alt="Discord" src="https://img.shields.io/discord/1353416868769173576?style=for-the-badge&logo=discord&logoColor=%23ffffff">
-  </a>
-  <img alt="GitHub Repo stars" src="https://img.shields.io/github/stars/jnsahaj/tweakcn?style=for-the-badge&logo=github">
-  <a href="https://x.com/iamsahaj_xyz">
-    <img alt="X (formerly Twitter) URL" src="https://img.shields.io/twitter/url?url=https%3A%2F%2Fx.com%2Fiamsahaj_xyz&style=for-the-badge&logo=x&label=%40iamsahaj_xyz&color=%2300000000" />
-  </a>
-</div>
+A local AI-powered development environment for building beautiful applications with customizable themes and AI-generated design systems.
 
-<br />
-
-**[tweakcn](https://tweakcn.com)** is a powerful Visual Theme Editor for tailwind CSS & shadcn/ui components. It comes with Beautiful theme presets to get started, while aiming to offer advanced customisation for each aspect of your UI
-
-![tweakcn.com](public/og-image.v050725.png)
-
-## Motivation
-
-Websites made with shadcn/ui famously look the same. tweakcn is a tool that helps you customize shadcn/ui components visually, to make your components stand-out. The goal is to build a platform where a user can discover endless customization options and then have the ability to put their own twist on it. Check our roadmap for more information
-
-## Current Features
-
-You can find the full feature list here: https://tweakcn.com/#features
-
-## Roadmap
-
-You can find the updated roadmap here: https://tweakcn.com/#roadmap
-
-## Run Locally
-
-**IMPORTANT: For contributions, please see [CONTRIBUTING.md](CONTRIBUTING.md).**
+## 🚀 Quick Start
 
 ### Prerequisites
-
 - Node.js 18+
-- npm / yarn / pnpm
+- PostgreSQL database
+- Google Gemini API key (for AI theme generation)
 
-### Installation
+### Setup
 
-1. Clone the repository:
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-```bash
-git clone https://github.com/jnsahaj/tweakcn.git
-cd tweakcn
+2. **Setup environment:**
+   ```bash
+   cp .env.local.example .env.local
+   ```
+   Edit `.env.local` and add your:
+   - Database URL
+   - Google Gemini API key
+   - (Optional) OpenAI API key
+
+3. **Setup database:**
+   ```bash
+   npx drizzle-kit push
+   ```
+
+4. **Start development:**
+   ```bash
+   npm run dev
+   ```
+
+5. **Open your studio:**
+   http://localhost:3000
+
+## 🎯 What You Get
+
+### Core Features
+- **Visual Theme Editor** (`/editor/theme`) - Customize colors, fonts, spacing with real-time preview
+- **AI Theme Generation** (`/ai`) - Generate themes from images or text descriptions  
+- **Component Library** - Pre-built, theme-aware components ready for your app
+- **Your Application** (`/dashboard`) - Start building your app here
+
+### Development Workflow
+1. **Design Your Theme**: Use the visual editor or AI generation
+2. **Build Your App**: Create pages in `/dashboard` or new routes
+3. **Use Components**: All UI components automatically use your custom theme
+4. **Iterate**: Real-time theme changes across your entire application
+
+## 🛠️ Project Structure
+
+```
+your-app/
+├── app/
+│   ├── dashboard/        # 👈 BUILD YOUR APP HERE
+│   ├── editor/theme/     # Theme customization
+│   ├── ai/              # AI theme generation
+│   └── your-features/   # Add new pages here
+├── components/
+│   ├── editor/          # Theme editor (don't modify)
+│   ├── examples/        # Component showcases
+│   ├── ui/              # Your themed UI components
+│   └── your-app/        # Add your components here
 ```
 
-2. Install dependencies:
+## 🤖 AI Configuration
 
-```bash
-npm install
+### Google Gemini (Recommended)
+1. Get API key from [Google AI Studio](https://aistudio.google.com/app/apikey)
+2. Add to `.env.local`:
+   ```
+   GOOGLE_API_KEY="your_key_here"
+   ```
+
+### OpenAI (Alternative)
+1. Get API key from [OpenAI Platform](https://platform.openai.com/api-keys)
+2. Add to `.env.local`:
+   ```
+   OPENAI_API_KEY="your_key_here"
+   ```
+
+## 📚 Usage Examples
+
+### Building Your First Page
+```typescript
+// app/dashboard/my-page/page.tsx
+import { Button } from "@/components/ui/button"
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+
+export default function MyPage() {
+  return (
+    <div className="container mx-auto p-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>My Custom Page</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Button>This uses your custom theme!</Button>
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
 ```
 
-3. Start the development server:
+### Generating Themes with AI
+1. Go to `/ai`
+2. Upload an image or describe your vision
+3. AI generates a matching theme
+4. Customize further in the editor
+5. Use in your application
 
-```bash
-npm run dev
-```
+## 🎨 Available Components
 
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+All components automatically use your custom theme:
+- Buttons, Cards, Forms, Tables
+- Charts, Data visualization  
+- Navigation, Layouts
+- Dashboard components
+- E-commerce interfaces
+- And many more...
 
-## Contributors
+## 🔧 Development
 
-<a href="https://github.com/jnsahaj/tweakcn/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=jnsahaj/tweakcn" />
-</a>
+- **Theme Development**: Modify themes in `/editor/theme`
+- **Component Development**: Add components to `components/ui/`
+- **App Development**: Build features in `app/dashboard/`
+- **Real-time Updates**: Changes apply instantly across your app
 
-Made with [contrib.rocks](https://contrib.rocks).
+## 🚀 Deployment
 
-### Interested in Contributing?
+This is a standard Next.js application. Deploy to:
+- Vercel (recommended)
+- Netlify
+- Your own server
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+Make sure to set environment variables in your deployment platform.
 
-# Star History
+---
 
-<p align="center">
-  <a target="_blank" href="https://star-history.com/#jnsahaj/tweakcn&Date">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=jnsahaj/tweakcn&type=Date&theme=dark">
-      <img alt="GitHub Star History for jnsahaj/tweakcn" src="https://api.star-history.com/svg?repos=jnsahaj/tweakcn&type=Date">
-    </picture>
-  </a>
-</p>
-
-<!-- GitAds-Verify: HX84XPI5OQ816367AROGJ9SROARUHQER -->
+**Start building beautiful applications with AI-powered theming!** 🎨✨

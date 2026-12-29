@@ -1,8 +1,4 @@
-import { recordAIUsage } from "@/actions/ai-usage";
 import { handleError } from "@/lib/error-response";
-import { getCurrentUserId, logError } from "@/lib/shared";
-import { validateSubscriptionAndUsage } from "@/lib/subscription";
-import { SubscriptionRequiredError } from "@/types/errors";
 import { requestSchema, responseSchema, SYSTEM_PROMPT } from "@/utils/ai/generate-theme";
 import { createGoogleGenerativeAI, GoogleGenerativeAIProviderOptions } from "@ai-sdk/google";
 import { Ratelimit } from "@upstash/ratelimit";
@@ -17,17 +13,18 @@ const google = createGoogleGenerativeAI({
 
 const model = google("gemini-2.5-pro");
 
+// Optional rate limiting for production (comment out for unlimited local dev)
 const ratelimit = new Ratelimit({
   redis: kv,
-  limiter: Ratelimit.fixedWindow(5, "60s"),
+  limiter: Ratelimit.fixedWindow(10, "60s"), // More generous limit
 });
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = await getCurrentUserId(req);
     const headersList = await headers();
 
-    if (process.env.NODE_ENV !== "development") {
+    // Optional rate limiting (only in production)
+    if (process.env.NODE_ENV === "production" && process.env.VERCEL_KV_URL) {
       const ip = headersList.get("x-forwarded-for") ?? "anonymous";
       const { success, limit, reset, remaining } = await ratelimit.limit(ip);
 
@@ -43,17 +40,9 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const subscriptionCheck = await validateSubscriptionAndUsage(userId);
-
-    if (!subscriptionCheck.canProceed) {
-      throw new SubscriptionRequiredError(subscriptionCheck.error, {
-        requestsRemaining: subscriptionCheck.requestsRemaining,
-      });
-    }
-
     const { messages } = requestSchema.parse(await req.json());
 
-    const { experimental_output: result, usage } = await generateText({
+    const { experimental_output: result } = await generateText({
       model,
       experimental_output: Output.object({
         schema: responseSchema,
@@ -69,17 +58,6 @@ export async function POST(req: NextRequest) {
         } satisfies GoogleGenerativeAIProviderOptions,
       },
     });
-
-    if (usage) {
-      try {
-        await recordAIUsage({
-          promptTokens: usage.promptTokens,
-          completionTokens: usage.completionTokens,
-        });
-      } catch (error) {
-        logError(error as Error, { action: "recordAIUsage", usage });
-      }
-    }
 
     return new Response(JSON.stringify(result), {
       headers: { "Content-Type": "application/json" },

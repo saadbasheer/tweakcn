@@ -1,9 +1,10 @@
+"use client";
+
 import { HorizontalScrollArea } from "@/components/horizontal-scroll-area";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList } from "@/components/ui/tabs";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
-import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { AIPromptData } from "@/types/ai";
 import { createCurrentThemePrompt, createPromptDataFromPreset } from "@/utils/ai/ai-prompt";
@@ -17,11 +18,10 @@ export function NoMessagesPlaceholder({
 }: {
   onGenerateTheme: (promptData: AIPromptData | null) => void;
 }) {
-  const { data: session } = authClient.useSession();
   const { loading: isGenerating } = useAIThemeGenerationCore();
 
-  const userName = session?.user.name?.split(" ")[0];
-  const heading = `What can I help you theme${userName ? `, ${userName}` : ""}?`;
+  // No user name in local development
+  const heading = "What can I help you theme?";
 
   return (
     <div className="mx-auto flex max-w-lg flex-col gap-4">

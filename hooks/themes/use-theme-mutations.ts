@@ -6,69 +6,29 @@ import { toast } from "@/components/ui/use-toast";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import posthog from "posthog-js";
 import { useRouter } from "next/navigation";
-import { useGetProDialogStore } from "@/store/get-pro-dialog-store";
-import { MAX_FREE_THEMES } from "@/lib/constants";
 
 function handleMutationError(error: Error, operation: string) {
-  console.error(`Theme ${operation} error:`, error);
-
-  if (error.name !== "UnauthorizedError" && error.name !== "ValidationError") {
-    try {
-      posthog.capture("theme_mutation_error", {
-        operation,
-        error: error.message,
-        errorName: error.name,
-      });
-    } catch (posthogError) {
-      console.error("Failed to log to PostHog:", posthogError);
-    }
-  }
-
-  const getErrorMessage = (error: Error) => {
-    switch (error.name) {
-      case "UnauthorizedError":
-        return "Please sign in to continue.";
-      case "ValidationError":
-        return error.message || "Invalid input provided.";
-      case "ThemeNotFoundError":
-        return "Theme not found.";
-      case "ThemeLimitError":
-        return error.message || "Theme limit reached.";
-      default:
-        return "An unexpected error occurred. Please try again.";
-    }
-  };
+  console.error(`Theme ${operation} failed:`, error);
 
   toast({
-    title: `Failed to ${operation} theme`,
-    description: getErrorMessage(error),
+    title: "Error",
+    description: `Failed to ${operation} theme. Please try again.`,
     variant: "destructive",
   });
-
-  return error;
 }
 
 export function useCreateTheme() {
   const queryClient = useQueryClient();
   const { registerPreset } = useThemePresetStore();
-  const { openGetProDialog } = useGetProDialogStore();
 
   return useMutation({
-    mutationFn: (data: { name: string; styles: ThemeStyles }) => createTheme(data),
-    retry(failureCount, error) {
-      if (error.name === "ThemeLimitError") {
-        return false;
-      }
-      return failureCount < 3;
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
-        return old ? [...old, data] : [data];
-      });
+    mutationFn: createTheme,
+    onSuccess: (data: Theme) => {
+      queryClient.invalidateQueries({ queryKey: themeKeys.all });
 
       registerPreset(data.id, {
         label: data.name,
-        source: "SAVED",
+        source: "SAVED" as const,
         createdAt: data.createdAt.toISOString(),
         styles: data.styles,
       });
@@ -77,22 +37,13 @@ export function useCreateTheme() {
         title: "Theme created",
         description: `"${data.name}" has been created successfully.`,
       });
+
+      posthog.capture("CREATE_THEME", {
+        theme_id: data.id,
+        theme_name: data.name,
+      });
     },
-    onError: (error) => {
-      if (error.name === "ThemeLimitError") {
-        toast({
-          title: "Theme limit reached",
-          description: `You have reached the limit of ${MAX_FREE_THEMES} themes.`,
-          variant: "destructive",
-        });
-        openGetProDialog();
-      } else {
-        handleMutationError(error as Error, "create");
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
-    },
+    onError: (error: Error) => handleMutationError(error, "create"),
   });
 }
 
@@ -101,40 +52,17 @@ export function useUpdateTheme() {
   const { updatePreset } = useThemePresetStore();
 
   return useMutation({
-    mutationFn: (data: { id: string; name?: string; styles?: ThemeStyles }) => updateTheme(data),
-    onMutate: async (updatedTheme) => {
-      await queryClient.cancelQueries({ queryKey: themeKeys.lists() });
-      await queryClient.cancelQueries({ queryKey: themeKeys.detail(updatedTheme.id) });
-
-      const previousThemes = queryClient.getQueryData(themeKeys.lists());
-      const previousTheme = queryClient.getQueryData(themeKeys.detail(updatedTheme.id));
-
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
-        if (!old) return [];
-        return old.map((theme) =>
-          theme.id === updatedTheme.id
-            ? {
-                ...theme,
-                ...(updatedTheme.name && { name: updatedTheme.name }),
-                ...(updatedTheme.styles && { styles: updatedTheme.styles }),
-                updatedAt: new Date(),
-              }
-            : theme
-        );
-      });
-
-      return { previousThemes, previousTheme };
-    },
-    onSuccess: (data) => {
+    mutationFn: updateTheme,
+    onSuccess: (data: Theme) => {
       queryClient.setQueryData(themeKeys.detail(data.id), data);
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
+      queryClient.setQueryData(themeKeys.list({}), (old: Theme[] | undefined) => {
         if (!old) return [data];
         return old.map((theme) => (theme.id === data.id ? data : theme));
       });
 
       updatePreset(data.id, {
         label: data.name,
-        source: "SAVED",
+        source: "SAVED" as const,
         createdAt: data.createdAt.toISOString(),
         styles: data.styles,
       });
@@ -143,20 +71,13 @@ export function useUpdateTheme() {
         title: "Theme updated",
         description: `"${data.name}" has been updated successfully.`,
       });
+
+      posthog.capture("UPDATE_THEME", {
+        theme_id: data.id,
+        theme_name: data.name,
+      });
     },
-    onError: (error, variables, context) => {
-      if (context?.previousThemes) {
-        queryClient.setQueryData(themeKeys.lists(), context.previousThemes);
-      }
-      if (context?.previousTheme) {
-        queryClient.setQueryData(themeKeys.detail(variables.id), context.previousTheme);
-      }
-      handleMutationError(error as Error, "update");
-    },
-    onSettled: (data, error, variables) => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
-      queryClient.invalidateQueries({ queryKey: themeKeys.detail(variables.id) });
-    },
+    onError: (error: Error) => handleMutationError(error, "update"),
   });
 }
 
@@ -166,35 +87,24 @@ export function useDeleteTheme() {
   const router = useRouter();
 
   return useMutation({
-    mutationFn: (themeId: string) => deleteTheme(themeId),
-    onMutate: async (themeId) => {
-      await queryClient.cancelQueries({ queryKey: themeKeys.lists() });
-      const previousThemes = queryClient.getQueryData(themeKeys.lists());
-
-      queryClient.setQueryData(themeKeys.lists(), (old: Theme[] | undefined) => {
-        return old ? old.filter((theme) => theme.id !== themeId) : [];
-      });
-
-      return { previousThemes, themeId };
-    },
-    onSuccess: (data, themeId) => {
-      unregisterPreset(themeId);
+    mutationFn: deleteTheme,
+    onSuccess: (_, themeId: string) => {
+      queryClient.invalidateQueries({ queryKey: themeKeys.all });
       queryClient.removeQueries({ queryKey: themeKeys.detail(themeId) });
+
+      unregisterPreset(themeId);
 
       toast({
         title: "Theme deleted",
-        description: `"${data.name}" has been deleted successfully.`,
+        description: "Theme has been deleted successfully.",
       });
-      router.refresh();
+
+      posthog.capture("DELETE_THEME", {
+        theme_id: themeId,
+      });
+
+      router.push("/editor/theme");
     },
-    onError: (error, _themeId, context) => {
-      if (context?.previousThemes) {
-        queryClient.setQueryData(themeKeys.lists(), context.previousThemes);
-      }
-      handleMutationError(error as Error, "delete");
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: themeKeys.lists() });
-    },
+    onError: (error: Error) => handleMutationError(error, "delete"),
   });
 }

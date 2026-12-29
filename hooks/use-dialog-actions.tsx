@@ -5,9 +5,6 @@ import { ThemeSaveDialog } from "@/components/editor/theme-save-dialog";
 import { toast } from "@/components/ui/use-toast";
 import { useCreateTheme } from "@/hooks/themes";
 import { useAIThemeGenerationCore } from "@/hooks/use-ai-theme-generation-core";
-import { usePostLoginAction } from "@/hooks/use-post-login-action";
-import { authClient } from "@/lib/auth-client";
-import { useAuthStore } from "@/store/auth-store";
 import { useEditorStore } from "@/store/editor-store";
 import { useThemePresetStore } from "@/store/theme-preset-store";
 import { parseCssInput } from "@/utils/parse-css-input";
@@ -50,20 +47,9 @@ function useDialogActionsStore(): DialogActionsContextType {
   const { themeState, setThemeState, applyThemePreset, hasThemeChangedFromCheckpoint } =
     useEditorStore();
   const { getPreset } = useThemePresetStore();
-  const { data: session } = authClient.useSession();
-  const { openAuthDialog } = useAuthStore();
   const createThemeMutation = useCreateTheme();
   const { loading: aiGenerateLoading } = useAIThemeGenerationCore();
   const posthog = usePostHog();
-
-  usePostLoginAction("SAVE_THEME", () => {
-    setSaveDialogOpen(true);
-  });
-
-  usePostLoginAction("SAVE_THEME_FOR_SHARE", () => {
-    setSaveDialogOpen(true);
-    setShareAfterSave(true);
-  });
 
   const handleCssImport = (css: string) => {
     const { lightColors, darkColors } = parseCssInput(css);
@@ -85,11 +71,7 @@ function useDialogActionsStore(): DialogActionsContextType {
   };
 
   const handleSaveClick = (options?: { shareAfterSave?: boolean }) => {
-    if (!session) {
-      openAuthDialog("signin", options?.shareAfterSave ? "SAVE_THEME_FOR_SHARE" : "SAVE_THEME");
-      return;
-    }
-
+    // No auth required in local development
     setSaveDialogOpen(true);
     if (options?.shareAfterSave) {
       setShareAfterSave(true);
@@ -132,7 +114,7 @@ function useDialogActionsStore(): DialogActionsContextType {
     const currentPreset = presetId ? getPreset(presetId) : undefined;
 
     if (!currentPreset) {
-      setShareUrl(`https://tweakcn.com/editor/theme`);
+      setShareUrl(`http://localhost:3000/editor/theme`);
       setShareDialogOpen(true);
       return;
     }
@@ -146,8 +128,8 @@ function useDialogActionsStore(): DialogActionsContextType {
     });
 
     const url = isSavedPreset
-      ? `https://tweakcn.com/themes/${id}`
-      : `https://tweakcn.com/editor/theme?theme=${id}`;
+      ? `http://localhost:3000/themes/${id}`
+      : `http://localhost:3000/editor/theme?theme=${id}`;
 
     setShareUrl(url);
     setShareDialogOpen(true);
@@ -187,7 +169,7 @@ export function DialogActionsProvider({ children }: { children: ReactNode }) {
   const store = useDialogActionsStore();
 
   return (
-    <DialogActionsContext value={store}>
+    <DialogActionsContext.Provider value={store}>
       {children}
 
       {/* Global Dialogs */}
@@ -212,7 +194,7 @@ export function DialogActionsProvider({ children }: { children: ReactNode }) {
         onOpenChange={store.setShareDialogOpen}
         url={store.shareUrl}
       />
-    </DialogActionsContext>
+    </DialogActionsContext.Provider>
   );
 }
 
